@@ -174,7 +174,6 @@ pub fn execute_patch(
     }
 
     if patches.contains(PatchGroup::ED25519)
-        && client_type.uses_ed25519()
         && let Some(offset) = data.find_pattern(crypto_ed_public_key_pattern())
     {
         offsets_to_validate.push((offset, "Ed25519 Public Key"));
@@ -258,7 +257,6 @@ pub fn execute_patch(
             &portal_domain,
             &cert_bundle,
             patches,
-            client_type,
             version.as_ref(),
             strip_codesign,
         );
@@ -276,59 +274,56 @@ pub fn execute_patch(
     }
 
     // 1. RSA modulus (ConnectToModulus only)
+    //
+    // The current classic builds (1.15.9+, 1.60.x, 2.5.6+, 5.5.4+) no longer
+    // embed the legacy 256-byte RSA modulus. Treat a missing modulus as
+    // not-applicable so the remaining data patches can still land. A binary
+    // with no matching patch at all is still rejected by the `patch_count == 0`
+    // guard below.
     if patches.contains(PatchGroup::RSA) {
-        if let Err(e) = patch(
+        match patch(
             &mut data,
             connect_to_modulus_pattern(),
             key_config.rsa_modulus(),
         ) {
-            if verbose {
-                println!("  ✗ ConnectToModulus pattern not found: {}", e);
+            Ok(()) => {
+                patch_count += 1;
+                if verbose {
+                    if key_config.is_trinity_core() {
+                        println!("  ✓ RSA modulus patched (TrinityCore key, ConnectTo)");
+                    } else {
+                        println!("  ✓ RSA modulus patched (custom key, ConnectTo)");
+                    }
+                }
             }
-            return Err(WowPatcherError::wrap(
-                ErrorCategory::PatchingError,
-                "Failed to patch ConnectToModulus -- unsupported WoW version",
-                e,
-            ));
-        }
-        patch_count += 1;
-        if verbose {
-            if key_config.is_trinity_core() {
-                println!("  ✓ RSA modulus patched (TrinityCore key, ConnectTo)");
-            } else {
-                println!("  ✓ RSA modulus patched (custom key, ConnectTo)");
+            Err(e) => {
+                println!("  ⚠ RSA modulus not patched: {e}");
+                println!("    This build does not embed the legacy RSA modulus; continuing.");
             }
         }
     } else if verbose {
         println!("  ⋯ RSA modulus (skipped — not in --patches)");
     }
 
-    // 2. Ed25519 (optional based on client type)
+    // 2. Ed25519 (pattern-driven: builds without the key are skipped)
     if patches.contains(PatchGroup::ED25519) {
-        if client_type.uses_ed25519() {
-            if let Err(e) = patch(
-                &mut data,
-                crypto_ed_public_key_pattern(),
-                key_config.ed25519_public_key(),
-            ) {
-                if verbose {
-                    println!(
-                        "  ⚠ Ed25519 pattern not found (may be unsupported version): {}",
-                        e
-                    );
-                }
-            } else {
-                patch_count += 1;
-                if verbose {
-                    if key_config.is_trinity_core() {
-                        println!("  ✓ Ed25519 public key patched (TrinityCore key)");
-                    } else {
-                        println!("  ✓ Ed25519 public key patched (custom key)");
-                    }
+        if let Err(e) = patch(
+            &mut data,
+            crypto_ed_public_key_pattern(),
+            key_config.ed25519_public_key(),
+        ) {
+            if verbose {
+                println!("  ⚠ Ed25519 pattern not found (absent from this build): {e}");
+            }
+        } else {
+            patch_count += 1;
+            if verbose {
+                if key_config.is_trinity_core() {
+                    println!("  ✓ Ed25519 public key patched (TrinityCore key)");
+                } else {
+                    println!("  ✓ Ed25519 public key patched (custom key)");
                 }
             }
-        } else if verbose {
-            println!("  ℹ {} clients use RSA-based authentication", client_type);
         }
     } else if verbose {
         println!("  ⋯ Ed25519 (skipped — not in --patches)");
@@ -360,7 +355,7 @@ pub fn execute_patch(
                         e
                     );
                     println!(
-                        "    (this is expected for clients without an embedded bundle: 1.13.2, 1.15.2, 3.4.3, 4.4.2)"
+                        "    (this is expected for clients without an embedded bundle: 1.13.2, 1.15.2, 1.15.9+, 1.60.x, 2.5.6+, 3.4.3, 4.4.2, 5.5.4+)"
                     );
                 }
             }
@@ -386,7 +381,7 @@ pub fn execute_patch(
                 if verbose {
                     println!("  ⚠ Cert bundle URL pattern not found ({}); skipping", e);
                     println!(
-                        "    (this is expected for builds without the URL as a flat string: 1.15.2, 3.4.3, 4.4.2)"
+                        "    (this is expected for builds without the URL as a flat string: 1.15.2, 1.15.9+, 1.60.x, 2.5.6+, 3.4.3, 4.4.2, 5.5.4+)"
                     );
                 }
             }
@@ -595,7 +590,6 @@ fn dry_run_preview(
     portal_domain: &PortalDomain,
     cert_bundle: &CertBundleConfig,
     patches: PatchGroup,
-    client_type: crate::platform::ClientType,
     version: Option<&crate::platform::Version>,
     strip_codesign: bool,
 ) {
@@ -616,7 +610,7 @@ fn dry_run_preview(
             };
             println!("  ✓ RSA modulus → {} (ConnectTo)", key_label);
         } else {
-            println!("  ✗ ConnectToModulus pattern not found");
+            println!("  ⋯ RSA modulus not applicable (this build has no legacy modulus)");
         }
     } else {
         println!("  ⋯ RSA modulus (skipped)");
@@ -624,25 +618,21 @@ fn dry_run_preview(
 
     // Ed25519
     if patches.contains(PatchGroup::ED25519) {
-        if client_type.uses_ed25519() {
-            let mut temp = data.to_vec();
-            if patch(
-                &mut temp,
-                crypto_ed_public_key_pattern(),
-                key_config.ed25519_public_key(),
-            )
-            .is_ok()
-            {
-                if key_config.is_trinity_core() {
-                    println!("  ✓ Ed25519 public key → TrinityCore Ed25519 key (32 bytes)");
-                } else {
-                    println!("  ✓ Ed25519 public key → Custom Ed25519 key (32 bytes)");
-                }
+        let mut temp = data.to_vec();
+        if patch(
+            &mut temp,
+            crypto_ed_public_key_pattern(),
+            key_config.ed25519_public_key(),
+        )
+        .is_ok()
+        {
+            if key_config.is_trinity_core() {
+                println!("  ✓ Ed25519 public key → TrinityCore Ed25519 key (32 bytes)");
             } else {
-                println!("  ✗ Ed25519 public key pattern not found");
+                println!("  ✓ Ed25519 public key → Custom Ed25519 key (32 bytes)");
             }
         } else {
-            println!("  ℹ Ed25519 public key not used by {} clients", client_type);
+            println!("  ⋯ Ed25519 public key pattern not found (absent from this build)");
         }
     } else {
         println!("  ⋯ Ed25519 (skipped)");

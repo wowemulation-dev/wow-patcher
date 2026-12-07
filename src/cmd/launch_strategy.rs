@@ -22,11 +22,31 @@ pub(crate) fn select_strategy(version: Version) -> Result<LaunchStrategy, String
         return Ok(LaunchStrategy::Legacy);
     }
 
+    if version.build != 0 && is_modern_classic(version) {
+        return Err(format!(
+            "No runtime strategy for {version}: runtime support for this classic build \
+             family (1.15.9+, 1.60.x, 2.5.6+, 5.5.3+) is not implemented. Use the static \
+             patcher for portal/version rewrites. No process started."
+        ));
+    }
+
     Err(format!(
         "No launch strategy for {version}. Supported families: 1.13.x, 1.14.x, \
          2.5.0-2.5.4, 3.4.0-3.4.4, 4.4.0-4.4.2, 9.x, 10.x; \
          retail recipes exist for 12.0.7.68887, 12.1.0.69587 and 12.1.5.70961. No process started."
     ))
+}
+
+/// Modern classic builds. These removed the legacy RSA modulus, so neither the
+/// legacy runtime strategy nor the retail recipes apply.
+fn is_modern_classic(version: Version) -> bool {
+    match (version.major, version.minor) {
+        (1, 15) => version.patch >= 8,
+        (1, 60) => true,
+        (2, 5) => version.patch >= 6,
+        (5, 5) => version.patch >= 3,
+        _ => false,
+    }
 }
 
 pub(crate) fn validate_retail_recipe(version: Version) -> Result<(), String> {
@@ -101,6 +121,25 @@ mod tests {
         ] {
             assert!(validate_retail_recipe(version).is_err(), "{version}");
         }
+    }
+
+    #[test]
+    fn modern_classic_builds_report_a_specific_rejection() {
+        for (major, minor, patch, build) in [
+            (1, 15, 9, 71313),
+            (1, 60, 1, 71309),
+            (2, 5, 6, 71321),
+            (5, 5, 4, 71317),
+        ] {
+            let err = select_strategy(Version::new(major, minor, patch, build)).unwrap_err();
+            assert!(err.contains("runtime support"), "{err}");
+        }
+
+        // Builds before this family keep their previous routing.
+        assert!(select_strategy(Version::new(1, 15, 3, 55515)).is_err());
+        assert!(!is_modern_classic(Version::new(1, 15, 3, 55515)));
+        assert!(is_modern_classic(Version::new(1, 15, 8, 64272)));
+        assert!(is_modern_classic(Version::new(5, 5, 3, 66290)));
     }
 
     #[test]

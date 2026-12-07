@@ -69,6 +69,10 @@ wow-patcher launch -l /path/to/Wow.exe --server-cert /path/to/server.pem
 wow-patcher launch -l /path/to/WowClassic.exe
 ```
 
+Modern classic builds (1.15.9+, 1.60.x, 2.5.6+, 5.5.3+) are rejected before
+launch. Runtime support for this build family is not implemented; use the
+static patcher for portal, Ed25519, and NGDP rewrites.
+
 ### `dump-text`
 
 Dump the Arxan-decrypted `.text` section from a running client

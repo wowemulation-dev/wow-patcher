@@ -15,8 +15,14 @@ connections to TrinityCore-based private servers.
 
 This tool modifies your WoW executable by:
   • Removing Battle.net portal connections
-  • Replacing RSA authentication keys
+  • Replacing RSA authentication keys where the legacy modulus exists
   • Updating Ed25519 cryptographic keys
+  • Rewriting NGDP version/CDN endpoints
+
+Modern classic builds no longer embed the legacy RSA modulus (1.15.9+, 1.60.x,
+2.5.6+, 5.5.4+) or the certificate bundle (1.15.8+, 1.60.x, 2.5.6+, 5.5.3+).
+There the patcher applies the portal, Ed25519, and NGDP rewrites and skips the
+missing groups.
 
 The patched client will only work with TrinityCore servers that use valid TLS
 certificates and hostname-based connections (not IP addresses).",
@@ -111,9 +117,10 @@ pub struct Cli {
     /// The file's bytes replace the embedded cert bundle in `.rdata`
     /// of clients that ship with one (1.14.0/.1/.2, 2.5.3). For
     /// clients without an embedded bundle (1.13.2, 1.15.2, 3.4.3,
-    /// 4.4.2), this flag has no effect at the embedded-slot site;
-    /// pair with `--cert-bundle-url` to redirect the download URL
-    /// to a host you control instead.
+    /// 4.4.2, and the modern classic builds 1.15.8+, 1.60.x, 2.5.6+,
+    /// 5.5.3+), this flag has no effect at the embedded-slot site; pair
+    /// with `--cert-bundle-url` to redirect the download URL to a host
+    /// you control instead.
     ///
     /// The bundle must be signed by a key whose modulus matches the
     /// one rewritten via `--rsa-file` / `--rsa-hex`.
@@ -124,6 +131,7 @@ pub struct Cli {
     ///
     /// Replaces the literal `http://nydus.battle.net/Bnet/zxx/client/bgs-key-fingerprint`
     /// in builds that have it as a flat string (1.13.2, 1.14.x, 2.5.3).
+    /// Modern classic builds (1.15.8+, 1.60.x, 2.5.6+, 5.5.3+) do not carry it.
     /// Use this when you want the patched client to fetch its bundle
     /// from a URL you control (e.g. a different host than the BGS
     /// portal hostname controlled by `--bgs-portal-domain`).

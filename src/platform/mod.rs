@@ -34,21 +34,15 @@ impl std::fmt::Display for Version {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClientType {
     Retail,
+    /// The current MoP-era Classic client (`_classic_`).
     Classic,
+    /// The Classic Era client (`_classic_era_`).
     ClassicEra,
+    /// The Burning Crusade Anniversary client (`_anniversary_`).
+    Anniversary,
+    /// The WoW Forever client (`_forever_` / `_classic_beta_`).
+    Forever,
     Unknown,
-}
-
-impl ClientType {
-    pub fn uses_ed25519(&self) -> bool {
-        match self {
-            ClientType::Retail | ClientType::Unknown => true,
-            // Classic (1.13.x, 2.5.x, 3.4.x) and Classic Era do not embed
-            // an Ed25519 public key. Verified via RE of Classic 1.13.2.31650:
-            // the pattern (15 D6 18 BD...) is absent from the binary.
-            ClientType::Classic | ClientType::ClassicEra => false,
-        }
-    }
 }
 
 impl std::fmt::Display for ClientType {
@@ -57,6 +51,8 @@ impl std::fmt::Display for ClientType {
             ClientType::Retail => write!(f, "Retail"),
             ClientType::Classic => write!(f, "Classic"),
             ClientType::ClassicEra => write!(f, "Classic Era"),
+            ClientType::Anniversary => write!(f, "Anniversary"),
+            ClientType::Forever => write!(f, "Forever"),
             ClientType::Unknown => write!(f, "Unknown"),
         }
     }
@@ -65,9 +61,16 @@ impl std::fmt::Display for ClientType {
 pub fn detect_client_type(exe_path: &str) -> ClientType {
     let path_lower = exe_path.to_lowercase();
 
-    // Check directory markers
+    // Check directory markers. Order matters: `_classic_beta_` contains
+    // the `_classic_` substring, so Forever/Beta must be tested first.
     if path_lower.contains("_retail_") {
         return ClientType::Retail;
+    }
+    if path_lower.contains("_forever_") || path_lower.contains("_classic_beta_") {
+        return ClientType::Forever;
+    }
+    if path_lower.contains("_anniversary_") {
+        return ClientType::Anniversary;
     }
     if path_lower.contains("_classic_era_") {
         return ClientType::ClassicEra;
@@ -85,6 +88,9 @@ pub fn detect_client_type(exe_path: &str) -> ClientType {
 
     if filename.contains("wowclassic") {
         return ClientType::Classic;
+    }
+    if filename == "wowb.exe" {
+        return ClientType::Forever;
     }
     if filename == "wow.exe" || filename == "world of warcraft" {
         return ClientType::Retail;
@@ -214,11 +220,39 @@ mod tests {
     }
 
     #[test]
-    fn test_client_type_uses_ed25519() {
-        assert!(ClientType::Retail.uses_ed25519());
-        assert!(!ClientType::Classic.uses_ed25519());
-        assert!(!ClientType::ClassicEra.uses_ed25519());
-        assert!(ClientType::Unknown.uses_ed25519());
+    fn test_detect_modern_classic_install_dirs() {
+        // The four installs in the wow-classic Wine prefix.
+        assert_eq!(
+            detect_client_type(
+                "/home/user/.wine-prefixes/wow-classic/drive_c/Program Files (x86)/World of Warcraft/_forever_/Wow.exe"
+            ),
+            ClientType::Forever
+        );
+        assert_eq!(
+            detect_client_type(
+                "/home/user/.wine-prefixes/wow-classic/drive_c/Program Files (x86)/World of Warcraft/_classic_era_/WowClassic.exe"
+            ),
+            ClientType::ClassicEra
+        );
+        assert_eq!(
+            detect_client_type(
+                "/home/user/.wine-prefixes/wow-classic/drive_c/Program Files (x86)/World of Warcraft/_anniversary_/WowClassic.exe"
+            ),
+            ClientType::Anniversary
+        );
+        assert_eq!(
+            detect_client_type(
+                "/home/user/.wine-prefixes/wow-classic/drive_c/Program Files (x86)/World of Warcraft/_classic_/WowClassic.exe"
+            ),
+            ClientType::Classic
+        );
+
+        // Forever beta directory and executable names.
+        assert_eq!(
+            detect_client_type("L:\\WoWf\\_classic_beta_\\WowB.exe"),
+            ClientType::Forever
+        );
+        assert_eq!(detect_client_type("WowB.exe"), ClientType::Forever);
     }
 
     #[test]
@@ -244,6 +278,8 @@ mod tests {
         assert_eq!(ClientType::Retail.to_string(), "Retail");
         assert_eq!(ClientType::Classic.to_string(), "Classic");
         assert_eq!(ClientType::ClassicEra.to_string(), "Classic Era");
+        assert_eq!(ClientType::Anniversary.to_string(), "Anniversary");
+        assert_eq!(ClientType::Forever.to_string(), "Forever");
         assert_eq!(ClientType::Unknown.to_string(), "Unknown");
     }
 }

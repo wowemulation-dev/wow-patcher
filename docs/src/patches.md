@@ -37,10 +37,12 @@ the URL assembly (NUL terminates C strings, dropping the path).
 The client uses this modulus to confirm the bundle file is authentic
 before trusting the CA fingerprints listed inside it.
 
-**Status**: Must be found for patching to succeed
+**Status**: Optional. If no pattern is found the group is skipped with a
+warning.
 
 **Note**: The patcher searches for 8-byte signatures to locate the full
-256-byte RSA modulus in the binary.
+256-byte RSA modulus in the binary. The current classic builds (1.15.9+,
+1.60.x, 2.5.6+, 5.5.4+) no longer embed the modulus, so the group is skipped.
 
 ## Optional Patches
 
@@ -57,7 +59,9 @@ lists which TLS CAs the client trusts.
 **Status**: Optional, skipped on builds without an embedded bundle
 
 **Note**: For builds that download the bundle at startup (1.13.2), use
-`--cert-bundle-url` to redirect the download URL instead. See the
+`--cert-bundle-url` to redirect the download URL instead. Modern classic builds
+(1.15.8+, 1.60.x, 2.5.6+, 5.5.3+) do not carry an embedded bundle or the
+download URL. See the
 [certificate bundle guide](./custom-cert-bundle.md) for generation instructions.
 
 ### Cert Bundle URL

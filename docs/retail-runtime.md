@@ -12,6 +12,10 @@ of a build-specific patch recipe are separate checks:
 | 9.x, 10.x | Existing runtime strategy |
 | Other versions or unreadable version metadata | Rejected before launch |
 
+Modern classic builds (1.15.9+, 1.60.x, 2.5.6+, 5.5.3+) are rejected before
+launch with a specific message. Runtime support for this build family is not
+implemented; use the static patcher for portal, Ed25519, and NGDP rewrites.
+
 There is no fallback from an unverified retail build to the older strategy.
 For example, 12.0.0.65655 and 13.x select the retail strategy but stop before
 starting a process because their recipes are not verified. Each recipe uses its own recorded addresses and startup sequence.

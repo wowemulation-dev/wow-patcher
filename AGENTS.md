@@ -325,9 +325,21 @@ These restrictions apply to prose (conversations, documentation, comments, commi
 
 ## Known Issues
 
-### Version Extraction Stubs
+### Version Extraction
 
-`extract_version()` in `src/platform/mod.rs` parses binaries with goblin but returns `None` for both PE and Mach-O. Only the regex fallback (`extract_version_fallback`) works.
+`extract_version()` reads the PE `VS_VERSIONINFO` resource through goblin and
+prefers the `FileVersion` string (for example `5.5.4.71317`). Mach-O version
+extraction is not implemented.
+
+### Modern Classic builds have no legacy RSA modulus
+
+The current classic installs (1.15.9.71313, 1.60.1.71309, 2.5.6.71321,
+5.5.4.71317) do not embed the 256-byte ConnectTo modulus, the embedded
+`{"Created":` certificate bundle, or the cert-bundle download URL. The RSA and
+cert-bundle groups are therefore skipped. The static patcher applies the portal,
+Ed25519, and NGDP rewrites on these builds. Certificate trust is not patched by
+the static patcher; runtime support for this build family is not implemented.
+Reverse-engineering notes live in the management repo.
 
 ### Dead Code
 
@@ -338,8 +350,8 @@ These restrictions apply to prose (conversations, documentation, comments, commi
 ## Implemented Features
 
 1. Portal pattern: `.actual.battle.net` replacement with `.actual.<domain>` (default `wowemu.dev`; NUL-padded for shorter domains). See "Portal pattern NUL-collapse pitfall" below.
-2. Three RSA modulus patterns: ConnectTo, Signature, and Crypto (with fallback chain). Full 256-byte replacement.
-3. Ed25519 public key pattern: Crypto Ed25519 pattern. Full 32-byte replacement.
+2. Three RSA modulus patterns: ConnectTo, Signature, and Crypto (with fallback chain). Full 256-byte replacement. A missing modulus is now skipped with a warning instead of aborting, because the current classic builds (1.15.9+, 1.60.x, 2.5.6+, 5.5.4+) do not carry it.
+3. Ed25519 public key pattern: Crypto Ed25519 pattern. Full 32-byte replacement. Attempted whenever the pattern is present; no longer gated by client type.
 4. Version URL patching: three URL patterns (v1 HTTP, v2 HTTPS, v3 unified API) with Arctium CDN defaults.
 5. CDNs URL patching: HTTP CDN pattern with Arctium CDN default.
 6. Cert bundle injection: `--cert-bundle` replaces the embedded `{"Created":` slot (1.14.x / 2.5.3).
@@ -347,7 +359,7 @@ These restrictions apply to prose (conversations, documentation, comments, commi
 8. Selectable patch groups: `--patches` with `all`, `rsa`, `ed25519`, `portal`, `version`, `cdns`, `cert-bundle`, `cert-bundle-url`.
 9. macOS code signing removal via `codesign --remove-signature`.
 10. Section validation: verifies patches target data sections, not code sections.
-11. Client type detection: path-based heuristic for Retail, Classic, Classic Era.
+11. Client type detection: path-based heuristic for Retail, Classic, Classic Era, Anniversary (`_anniversary_`), and Forever (`_forever_` / `_classic_beta_`).
 12. Runtime `launch` subcommand: strategy selected from file version; verified retail recipes for 12.0.7.68887, 12.1.0.69587 and 12.1.5.70961 (Windows x64); older version families use the existing runtime strategy.
 13. `dump-text` and `dump-sections` subcommands: recover Arxan-decrypted PE sections from a running client (Windows/Wine).
 14. Library API: builder-pattern `Patcher` struct with `WowPatcherError`, `KeyConfig`, `PatchGroup` re-exports.
@@ -431,6 +443,11 @@ runtime strategy.
 
 What remains:
 
+- **Runtime support for modern Classic builds**: 1.15.9.71313, 1.60.1.71309,
+  2.5.6.71321 and 5.5.4.71317 do not embed a legacy RSA modulus or certificate
+  bundle. Restoring certificate trust for these builds needs a runtime strategy,
+  which is not implemented. The static patcher covers portal, Ed25519, and NGDP
+  URL rewrites only. Reverse-engineering notes live in the management repo.
 - **Per-build Windows code patterns for older Classic builds**: Arctium's
   Windows-specific code patterns (`CertBundle` JZ-NOP, `CertCommonName`
   MOV-1, `CertChain` flag flip, `Integrity`, `Remap`) do not match the four
