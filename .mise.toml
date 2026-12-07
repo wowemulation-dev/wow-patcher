@@ -16,7 +16,7 @@ rust = "stable"
 
 # ── Linting and auditing ─────────────────────
 "cargo:cargo-deny" = "latest"
-"cargo:https://github.com/akiomik/mado" = { version = "tag:v0.3.2", crate = "mado", bin = "mado" }
+"cargo:https://github.com/akiomik/mado" = { version = "tag:v0.4.0", crate = "mado", bin = "mado" }
 jactionlint = "latest"
 
 # ── Documentation ─────────────────────────────
