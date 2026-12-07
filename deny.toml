@@ -26,20 +26,15 @@ ignore = [
 # License compliance
 # https://embarkstudios.github.io/cargo-deny/checks/licenses/cfg.html
 [licenses]
-# Allowed licenses for dependencies
+# Allowed licenses for dependencies.
+#
+# Add an entry only when a dependency needs it. cargo-deny warns about
+# allowed licenses that no dependency uses, so keep this list aligned
+# with the actual dependency graph.
 allow = [
     "MIT",
     "Apache-2.0",
-    "BSD-3-Clause",
-    "Zlib",
-    "0BSD",
     "Unicode-3.0",
-    "Unlicense",
-    "ISC",
-    "CC0-1.0",
-    "CDLA-Permissive-2.0",
-    "MPL-2.0",
-    "AGPL-3.0-only",
 ]
 confidence-threshold = 0.8
 
@@ -66,7 +61,14 @@ deny = [
     { crate = "openssl-sys", reason = "Use rustls for TLS" },
 ]
 
-skip = []
+skip = [
+    # windows-sys 0.60 is pulled by clap/anstream/rustix/tempfile for
+    # non-Windows targets; 0.61 is the direct Windows dependency.
+    # windows-link follows the same split (windows-core 0.61 vs chrono).
+    # Both are Windows-only graph nodes and cannot be deduplicated here.
+    "windows-sys",
+    "windows-link",
+]
 skip-tree = []
 
 # Source restrictions
