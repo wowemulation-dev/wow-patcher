@@ -127,7 +127,7 @@ mod tests {
     fn modern_classic_builds_report_a_specific_rejection() {
         for (major, minor, patch, build) in [
             (1, 15, 9, 71313),
-            (1, 60, 1, 71309),
+            (1, 60, 1, 71427),
             (2, 5, 6, 71321),
             (5, 5, 4, 71317),
         ] {

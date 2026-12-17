@@ -333,7 +333,7 @@ extraction is not implemented.
 
 ### Modern Classic builds have no legacy RSA modulus
 
-The current classic installs (1.15.9.71313, 1.60.1.71309, 2.5.6.71321,
+The current classic installs (1.15.9.71313, 1.60.1.71427, 2.5.6.71321,
 5.5.4.71317) do not embed the 256-byte ConnectTo modulus, the embedded
 `{"Created":` certificate bundle, or the cert-bundle download URL. The RSA and
 cert-bundle groups are therefore skipped. The static patcher applies the portal,
@@ -443,7 +443,7 @@ runtime strategy.
 
 What remains:
 
-- **Runtime support for modern Classic builds**: 1.15.9.71313, 1.60.1.71309,
+- **Runtime support for modern Classic builds**: 1.15.9.71313, 1.60.1.71427,
   2.5.6.71321 and 5.5.4.71317 do not embed a legacy RSA modulus or certificate
   bundle. Restoring certificate trust for these builds needs a runtime strategy,
   which is not implemented. The static patcher covers portal, Ed25519, and NGDP
