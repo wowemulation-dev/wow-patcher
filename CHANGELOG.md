@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed
+
+- Replaced `jactionlint` with `arbitre` (upstream rename, v3) for
+  GitHub Actions workflow linting; `.mise.toml` now declares `arbitre`.
+
 ## [0.1.0] - 2026-11-19
 
 ### Added

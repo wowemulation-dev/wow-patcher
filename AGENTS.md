@@ -53,7 +53,7 @@ cargo fmt                     # Format code
 cargo fmt -- --check          # Check formatting
 cargo clippy -- -D warnings   # Lint with warnings as errors
 cargo doc --no-deps           # Build documentation
-jactionlint --strict-exit     # Lint GitHub Actions workflows (fails on warnings too)
+arbitre --strict-exit         # Lint GitHub Actions workflows (fails on warnings too)
 ```
 
 ### Running
@@ -74,10 +74,10 @@ Before considering a task complete:
 3. `cargo nextest run`
 4. `cargo build`
 
-Changes to `.github/workflows/` must pass `jactionlint` without warnings or errors before committing:
+Changes to `.github/workflows/` must pass `arbitre` without warnings or errors before committing:
 
 ```bash
-jactionlint --strict-exit
+arbitre --strict-exit
 ```
 
 `--strict-exit` makes the linter exit non-zero on warning- and info-level findings, not just errors.
@@ -516,7 +516,7 @@ Use accurate terms: "add" for new features, "fix" for bug fixes, "update" for en
 ## Configuration Files
 
 - **CI/CD**: GitHub Actions (`.github/workflows/ci.yml`) with nextest, clippy, deny, docs, coverage.
-- **Workflow linting**: `.github/workflows/` must pass `jactionlint` without warnings or errors.
+- **Workflow linting**: `.github/workflows/` must pass `arbitre` without warnings or errors.
 - **`rustfmt.toml` or `clippy.toml`**: not present; uses default Rust formatting and linting.
 - **`rust-toolchain.toml`**: channel 1.98 (MSRV), components: rustfmt, clippy, rust-src, rust-analyzer.
 - **No `CHANGELOG.md`**: not present.
