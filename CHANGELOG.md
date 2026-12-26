@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Updated the recorded Forever install build from 1.60.1.71427 to
+  1.60.1.71619. The `_forever_` install auto-updated on 2026-12-23 (the
+  Wow.exe version string confirms 71619, matching the management REA
+  decode). Updated the AGENTS.md install list and the launch-strategy
+  test vector; patcher behavior for the new build is unverified.
 - Replaced `jactionlint` with `arbitre` (upstream rename, v3) for
   GitHub Actions workflow linting; `.mise.toml` now declares `arbitre`.
 
